@@ -314,28 +314,28 @@ async def run_pipeline(task_id: str, goal: str, project: str = "BFSI", priority:
 
         # Step 1: Goal Intelligence
         goal_intel = await _run_step(
-            task_id, steps, 1, lambda: run_goal_intelligence_agent(goal, project), "goal_intelligence"
+            task_id, steps, 1, lambda stream_callback=None: run_goal_intelligence_agent(goal, project, stream_callback=stream_callback), "goal_intelligence"
         )
 
         # Step 2: Risk Analysis
         risk_data = await _run_step(
-            task_id, steps, 2, lambda: run_risk_analysis_agent(goal, goal_intel), "risk_analysis"
+            task_id, steps, 2, lambda stream_callback=None: run_risk_analysis_agent(goal, goal_intel, stream_callback=stream_callback), "risk_analysis"
         )
         task_store[task_id]["risk_level"] = risk_data.get("output", {}).get("risk_level", "Medium")
         
         # Step 3: KPI & Metrics
         kpi_data = await _run_step(
-            task_id, steps, 3, lambda: run_kpi_metrics_agent(goal, goal_intel), "kpi_metrics"
+            task_id, steps, 3, lambda stream_callback=None: run_kpi_metrics_agent(goal, goal_intel, stream_callback=stream_callback), "kpi_metrics"
         )
 
         # Step 4: Timeline & Milestone
         timeline_data = await _run_step(
-            task_id, steps, 4, lambda: run_timeline_milestone_agent(goal, goal_intel), "timeline_milestone"
+            task_id, steps, 4, lambda stream_callback=None: run_timeline_milestone_agent(goal, goal_intel, stream_callback=stream_callback), "timeline_milestone"
         )
 
         # Step 5: Stakeholder Intelligence
         stakeholder_data = await _run_step(
-            task_id, steps, 5, lambda: run_stakeholder_intelligence_agent(goal, goal_intel), "stakeholder_intelligence"
+            task_id, steps, 5, lambda stream_callback=None: run_stakeholder_intelligence_agent(goal, goal_intel, stream_callback=stream_callback), "stakeholder_intelligence"
         )
 
         # Calculate health score dynamically
@@ -348,12 +348,21 @@ async def run_pipeline(task_id: str, goal: str, project: str = "BFSI", priority:
         task_store[task_id]["health_score"] = health_data["score"]
 
         # Populate risk_details with details needed for tooltips and reason panels
+        risk_factors_list = []
+        for r in risk_data.get("output", {}).get("risks", []):
+            risk_factors_list.append({
+                "name": r.get("description", "Risk Factor"),
+                "severity": r.get("likelihood", "Medium").lower()
+            })
+
         task_store[task_id]["risk_details"] = {
             "risk_score": risk_score,
             "risk_level": risk_data.get("output", {}).get("risk_level", "Medium"),
             "reason": risk_data.get("plainEnglishSummary", "Analysis completed. Review risks breakdown."),
             "recommended_action": risk_data.get("actionableInsights", ["Review mitigating procedures."])[0] if risk_data.get("actionableInsights") else "Implement controls.",
-            "risks": risk_data.get("output", {}).get("risks", [])
+            "risks": risk_data.get("output", {}).get("risks", []),
+            "risk_factors": risk_factors_list,
+            "confidence": risk_data.get("confidence", 0.9)
         }
 
         # Populate metrics block for UI

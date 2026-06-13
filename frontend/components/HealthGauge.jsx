@@ -27,7 +27,7 @@ export default function HealthGauge({ score = 0, label = '', riskLevel = '' }) {
     const dashOffset = circumference * (1 - progress);
 
     const getColor = (s) => {
-        if (s >= 70) return '#00d4a0';
+        if (s >= 70) return '#0070AD';
         if (s >= 40) return '#f59e0b';
         return '#ef4444';
     };
@@ -37,7 +37,7 @@ export default function HealthGauge({ score = 0, label = '', riskLevel = '' }) {
         const l = r.toLowerCase();
         if (l === 'high' || l === 'critical') return '#ef4444';
         if (l === 'medium') return '#f59e0b';
-        return '#00d4a0';
+        return '#0070AD';
     };
 
     const color = getColor(displayScore);
@@ -46,7 +46,7 @@ export default function HealthGauge({ score = 0, label = '', riskLevel = '' }) {
     const segments = [
         { color: '#ef4444', start: 0, end: 0.4 },
         { color: '#f59e0b', start: 0.4, end: 0.7 },
-        { color: '#00d4a0', start: 0.7, end: 1 },
+        { color: '#0070AD', start: 0.7, end: 1 },
     ];
 
     return (

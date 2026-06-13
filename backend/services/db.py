@@ -75,6 +75,18 @@ def db_init():
             created_at TEXT DEFAULT CURRENT_TIMESTAMP
         )
     """)
+    # Create users table
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            email TEXT UNIQUE NOT NULL,
+            password_hash TEXT NOT NULL,
+            project_name TEXT NOT NULL,
+            role TEXT NOT NULL,
+            is_active INTEGER DEFAULT 1
+        )
+    """)
     conn.commit()
     
     # Seed default project configurations if empty
@@ -91,6 +103,36 @@ def db_init():
         except Exception as e:
             print("Failed to seed database from mock_data:", e)
             
+    conn.close()
+    
+    # Seed admin user
+    try:
+        seed_admin()
+    except Exception as e:
+        print("Failed to seed admin user:", e)
+
+def seed_admin():
+    admin_email = os.getenv("ADMIN_EMAIL", "admin@delivai.com")
+    admin_password = os.getenv("ADMIN_PASSWORD", "Admin@123")
+    
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM users WHERE email = ?", (admin_email,))
+    existing = cursor.fetchone()
+    
+    if not existing:
+        import bcrypt
+        is_already_hashed = admin_password.startswith("$2") and len(admin_password) == 60
+        if is_already_hashed:
+            password_hash = admin_password
+        else:
+            password_hash = bcrypt.hashpw(admin_password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+        
+        cursor.execute(
+            "INSERT INTO users (name, email, password_hash, project_name, role, is_active) VALUES (?, ?, ?, ?, ?, 1)",
+            ("Admin", admin_email, password_hash, "All", "admin")
+        )
+        conn.commit()
     conn.close()
 
 def get_task(task_id: str) -> dict | None:
@@ -388,4 +430,43 @@ def get_all_tasks() -> list[dict]:
                 task[json_field] = [] if json_field in ["steps", "events"] else {}
         tasks.append(task)
     return tasks
+
+def get_user_by_email(email: str) -> dict | None:
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM users WHERE email = ?", (email,))
+    row = cursor.fetchone()
+    conn.close()
+    return dict(row) if row else None
+
+def create_user(name: str, email: str, password_hash: str, project_name: str, role: str) -> dict:
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute(
+        "INSERT INTO users (name, email, password_hash, project_name, role, is_active) VALUES (?, ?, ?, ?, ?, 1)",
+        (name, email, password_hash, project_name, role)
+    )
+    conn.commit()
+    user_id = cursor.lastrowid
+    cursor.execute("SELECT * FROM users WHERE id = ?", (user_id,))
+    row = cursor.fetchone()
+    conn.close()
+    return dict(row)
+
+def get_all_users() -> list[dict]:
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT id, name, email, project_name, role, is_active FROM users WHERE role = 'pm'")
+    rows = cursor.fetchall()
+    conn.close()
+    return [dict(row) for row in rows]
+
+def update_user_status(email: str, is_active: bool) -> bool:
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("UPDATE users SET is_active = ? WHERE email = ? AND role = 'pm'", (1 if is_active else 0, email))
+    conn.commit()
+    updated = cursor.rowcount > 0
+    conn.close()
+    return updated
 

@@ -25,7 +25,8 @@ export function useTaskStatus(taskId) {
     const terminal = new Set(["completed", "failed", "approved", "rejected"]);
     let ws;
     try {
-      ws = new WebSocket(`${WS_BASE}/ws/${taskId}`);
+      const jwt = typeof window !== "undefined" ? localStorage.getItem("delivai_jwt") : null;
+      ws = new WebSocket(`${WS_BASE}/ws/${taskId}${jwt ? `?token=${jwt}` : ""}`);
       wsRef.current = ws;
       ws.onmessage = (event) => {
         const msg = JSON.parse(event.data);

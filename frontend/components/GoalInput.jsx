@@ -8,13 +8,55 @@ const PRESETS = [
   "Executive steering committee briefing — all open risks",
 ];
 
-export default function GoalInput({ onTaskStarted, project, setProject, suggestedGoal, onSuggestedGoalConsumed }) {
+export default function GoalInput({ onTaskStarted, onReportGenerated, project, setProject, suggestedGoal, onSuggestedGoalConsumed }) {
   const [goal, setGoal] = useState(PRESETS[0]);
   const [priority, setPriority] = useState("normal");
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   
+  // Data input states for Jira, ServiceNow, and Emails
+  const [jiraTasks, setJiraTasks] = useState([
+    { task_name: "", assignee: "", status: "To Do", story_points: 0 }
+  ]);
+  const [incidents, setIncidents] = useState([
+    { incident_id: "", description: "", severity: "P3", status: "Open" }
+  ]);
+  const [emailText, setEmailText] = useState("");
+
+  const addJiraRow = () => {
+    setJiraTasks([...jiraTasks, { task_name: "", assignee: "", status: "To Do", story_points: 0 }]);
+  };
+  const clearJiraTasks = () => setJiraTasks([]);
+  const removeJiraRow = (idx) => setJiraTasks(jiraTasks.filter((_, i) => i !== idx));
+  const updateJiraTask = (idx, field, value) => {
+    const updated = [...jiraTasks];
+    updated[idx][field] = value;
+    setJiraTasks(updated);
+  };
+
+  const addIncidentRow = () => {
+    setIncidents([...incidents, { incident_id: "", description: "", severity: "P3", status: "Open" }]);
+  };
+  const clearIncidents = () => setIncidents([]);
+  const removeIncidentRow = (idx) => setIncidents(incidents.filter((_, i) => i !== idx));
+  const updateIncident = (idx, field, value) => {
+    const updated = [...incidents];
+    updated[idx][field] = value;
+    setIncidents(updated);
+  };
+
+  const handleEmailFileUpload = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        setEmailText(event.target.result);
+      };
+      reader.readAsText(file);
+    }
+  };
+
   // Drag & Drop / File attachments state
   const [attachments, setAttachments] = useState([]);
   const [dragging, setDragging] = useState(false);
@@ -55,7 +97,6 @@ export default function GoalInput({ onTaskStarted, project, setProject, suggeste
       const reader = new FileReader();
       reader.onload = (event) => {
         setAttachments((prev) => {
-          // Prevent duplicates by filename
           if (prev.some((p) => p.filename === file.name)) return prev;
           return [
             ...prev,
@@ -82,46 +123,26 @@ export default function GoalInput({ onTaskStarted, project, setProject, suggeste
     setLoading(true);
     setError(null);
 
-    // Format attachments payload
-    const attachmentsPayload = attachments.map((att) => ({
-      filename: att.filename,
-      content: att.content,
-    }));
-
-    // Get previous open actions for this project
-    let prevActions = [];
-    try {
-      const stored = localStorage.getItem(`delivai_actions_${project}`);
-      if (stored) {
-        prevActions = JSON.parse(stored)
-          .filter(a => a.status === "Open" || a.status === "In Progress")
-          .map(a => ({
-            description: a.description,
-            priority: a.priority,
-            dueDate: a.dueDate,
-            status: a.status
-          }));
-      }
-    } catch (e) {}
+    const payload = {
+      prompt: goal.trim(),
+      jira_tasks: jiraTasks.filter(t => t.task_name.trim() !== ""),
+      incidents: incidents.filter(i => i.incident_id.trim() !== ""),
+      emails: emailText.trim(),
+    };
 
     try {
-      const res = await fetch(`${API_BASE}/run-agent`, {
+      const res = await fetch(`${API_BASE}/api/run`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          goal: goal.trim(),
-          project,
-          priority,
-          attachments: attachmentsPayload.length > 0 ? attachmentsPayload : undefined,
-          previous_open_actions: prevActions,
-        }),
+        body: JSON.stringify(payload),
       });
 
-      if (!res.ok) throw new Error("Failed to start agent pipeline");
+      if (!res.ok) throw new Error("Failed to run DelivAI pipeline");
 
       const data = await res.json();
-      onTaskStarted(data.task_id);
-      setAttachments([]); // Clear attachments on launch
+      if (onReportGenerated) {
+        onReportGenerated(data);
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -221,6 +242,234 @@ export default function GoalInput({ onTaskStarted, project, setProject, suggeste
         )}
       </div>
 
+      {/* Configure Agent Data Inputs */}
+      <div className="mb-6 space-y-6 mt-6">
+        <h3 className="text-xs font-bold text-gray-400 uppercase tracking-widest border-b border-navy-700/60 pb-2">Configure Agent Inputs</h3>
+        
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+          {/* Panel A - Jira Tasks Table */}
+          <div className="bg-navy-950/40 p-4 rounded-xl border border-navy-700/50 space-y-3">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-bold text-gray-300 uppercase tracking-wider">Sprint Tasks (Jira)</label>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={addJiraRow}
+                  className="px-2.5 py-1 text-[10px] font-bold rounded bg-emerald-600/10 text-emerald-400 border border-emerald-500/20 hover:bg-emerald-600/20 transition-all cursor-pointer"
+                >
+                  + Add Row
+                </button>
+                <button
+                  type="button"
+                  onClick={clearJiraTasks}
+                  className="px-2.5 py-1 text-[10px] font-bold rounded bg-red-600/10 text-red-400 border border-red-500/20 hover:bg-red-600/20 transition-all cursor-pointer"
+                >
+                  Clear All
+                </button>
+              </div>
+            </div>
+            
+            <div className="overflow-x-auto max-h-48 overflow-y-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-navy-800 text-gray-500 font-semibold">
+                    <th className="pb-2 pr-2">Task Name</th>
+                    <th className="pb-2 pr-2 w-24">Assignee</th>
+                    <th className="pb-2 pr-2 w-28">Status</th>
+                    <th className="pb-2 w-16">Points</th>
+                    <th className="pb-2 w-6"></th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-navy-800/40">
+                  {jiraTasks.map((task, idx) => (
+                    <tr key={idx} className="hover:bg-navy-900/20">
+                      <td className="py-1 pr-2">
+                        <input
+                          type="text"
+                          value={task.task_name}
+                          onChange={(e) => updateJiraTask(idx, "task_name", e.target.value)}
+                          placeholder="Task Name"
+                          className="w-full bg-navy-900 border border-navy-700 rounded px-2 py-1 text-xs text-white outline-none focus:border-emerald-500"
+                        />
+                      </td>
+                      <td className="py-1 pr-2">
+                        <input
+                          type="text"
+                          value={task.assignee}
+                          onChange={(e) => updateJiraTask(idx, "assignee", e.target.value)}
+                          placeholder="Assignee"
+                          className="w-full bg-navy-900 border border-navy-700 rounded px-2 py-1 text-xs text-white outline-none focus:border-emerald-500"
+                        />
+                      </td>
+                      <td className="py-1 pr-2">
+                        <select
+                          value={task.status}
+                          onChange={(e) => updateJiraTask(idx, "status", e.target.value)}
+                          className="w-full bg-navy-900 border border-navy-700 rounded px-1.5 py-1 text-[11px] text-white outline-none focus:border-emerald-500"
+                        >
+                          <option value="To Do">To Do</option>
+                          <option value="In Progress">In Progress</option>
+                          <option value="Done">Done</option>
+                          <option value="Blocked">Blocked</option>
+                        </select>
+                      </td>
+                      <td className="py-1 pr-2">
+                        <input
+                          type="number"
+                          value={task.story_points || ""}
+                          onChange={(e) => updateJiraTask(idx, "story_points", parseInt(e.target.value) || 0)}
+                          placeholder="0"
+                          className="w-full bg-navy-900 border border-navy-700 rounded px-2 py-1 text-xs text-white outline-none focus:border-emerald-500"
+                        />
+                      </td>
+                      <td className="py-1 text-center">
+                        <button
+                          type="button"
+                          onClick={() => removeJiraRow(idx)}
+                          className="text-red-400 hover:text-red-300 font-bold text-sm"
+                        >
+                          ×
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                  {jiraTasks.length === 0 && (
+                    <tr>
+                      <td colSpan="5" className="py-4 text-center text-gray-500 italic text-[11px]">
+                        No tasks added. Mock data will be simulated.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          
+          {/* Panel B - ServiceNow Incidents Table */}
+          <div className="bg-navy-950/40 p-4 rounded-xl border border-navy-700/50 space-y-3">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-bold text-gray-300 uppercase tracking-wider">Incidents (ServiceNow)</label>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={addIncidentRow}
+                  className="px-2.5 py-1 text-[10px] font-bold rounded bg-emerald-600/10 text-emerald-400 border border-emerald-500/20 hover:bg-emerald-600/20 transition-all cursor-pointer"
+                >
+                  + Add Row
+                </button>
+                <button
+                  type="button"
+                  onClick={clearIncidents}
+                  className="px-2.5 py-1 text-[10px] font-bold rounded bg-red-600/10 text-red-400 border border-red-500/20 hover:bg-red-600/20 transition-all cursor-pointer"
+                >
+                  Clear All
+                </button>
+              </div>
+            </div>
+            
+            <div className="overflow-x-auto max-h-48 overflow-y-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-navy-800 text-gray-500 font-semibold">
+                    <th className="pb-2 pr-2 w-24">Incident ID</th>
+                    <th className="pb-2 pr-2">Description</th>
+                    <th className="pb-2 pr-2 w-16">Severity</th>
+                    <th className="pb-2 pr-2 w-28">Status</th>
+                    <th className="pb-2 w-6"></th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-navy-800/40">
+                  {incidents.map((inc, idx) => (
+                    <tr key={idx} className="hover:bg-navy-900/20">
+                      <td className="py-1 pr-2">
+                        <input
+                          type="text"
+                          value={inc.incident_id}
+                          onChange={(e) => updateIncident(idx, "incident_id", e.target.value)}
+                          placeholder="INC00123"
+                          className="w-full bg-navy-900 border border-navy-700 rounded px-2 py-1 text-xs text-white outline-none focus:border-emerald-500 font-mono"
+                        />
+                      </td>
+                      <td className="py-1 pr-2">
+                        <input
+                          type="text"
+                          value={inc.description}
+                          onChange={(e) => updateIncident(idx, "description", e.target.value)}
+                          placeholder="Description"
+                          className="w-full bg-navy-900 border border-navy-700 rounded px-2 py-1 text-xs text-white outline-none focus:border-emerald-500"
+                        />
+                      </td>
+                      <td className="py-1 pr-2">
+                        <select
+                          value={inc.severity}
+                          onChange={(e) => updateIncident(idx, "severity", e.target.value)}
+                          className="w-full bg-navy-900 border border-navy-700 rounded px-1.5 py-1 text-[11px] text-white outline-none focus:border-emerald-500"
+                        >
+                          <option value="P1">P1</option>
+                          <option value="P2">P2</option>
+                          <option value="P3">P3</option>
+                          <option value="P4">P4</option>
+                        </select>
+                      </td>
+                      <td className="py-1 pr-2">
+                        <select
+                          value={inc.status}
+                          onChange={(e) => updateIncident(idx, "status", e.target.value)}
+                          className="w-full bg-navy-900 border border-navy-700 rounded px-1.5 py-1 text-[11px] text-white outline-none focus:border-emerald-500"
+                        >
+                          <option value="Open">Open</option>
+                          <option value="In Progress">In Progress</option>
+                          <option value="Resolved">Resolved</option>
+                        </select>
+                      </td>
+                      <td className="py-1 text-center">
+                        <button
+                          type="button"
+                          onClick={() => removeIncidentRow(idx)}
+                          className="text-red-400 hover:text-red-300 font-bold text-sm"
+                        >
+                          ×
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                  {incidents.length === 0 && (
+                    <tr>
+                      <td colSpan="5" className="py-4 text-center text-gray-500 italic text-[11px]">
+                        No incidents added. Mock data will be simulated.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        
+        {/* Panel C - Email/Communication Input */}
+        <div className="bg-navy-950/40 p-4 rounded-xl border border-navy-700/50 space-y-3">
+          <div className="flex items-center justify-between">
+            <label className="text-xs font-bold text-gray-300 uppercase tracking-wider">Client Emails / Communications</label>
+            <label className="px-2.5 py-1 text-[10px] font-bold rounded bg-emerald-600/10 text-emerald-400 border border-emerald-500/20 hover:bg-emerald-600/20 transition-all cursor-pointer">
+              Upload .txt / .eml File
+              <input
+                type="file"
+                accept=".txt,.eml"
+                onChange={handleEmailFileUpload}
+                className="hidden"
+              />
+            </label>
+          </div>
+          <textarea
+            value={emailText}
+            onChange={(e) => setEmailText(e.target.value)}
+            rows={3}
+            className="w-full rounded-lg bg-navy-900 border border-navy-600 text-gray-100 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-emerald-500 placeholder-gray-500 resize-none text-xs"
+            placeholder="Paste email content or communication summaries here..."
+          />
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4">
         <div>
           <label className="text-xs text-gray-500 mb-1 block">Engagement</label>
@@ -251,9 +500,9 @@ export default function GoalInput({ onTaskStarted, project, setProject, suggeste
           <button
             type="submit"
             disabled={loading || !goal.trim()}
-            className="w-full px-6 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold transition-all hover:shadow-lg hover:shadow-emerald-600/20"
+            className="w-full px-6 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold transition-all hover:shadow-lg hover:shadow-emerald-600/20 cursor-pointer"
           >
-            {loading ? "Launching Pipeline…" : "Run Agent Pipeline"}
+            {loading ? "Launching Pipeline…" : "Run DelivAI"}
           </button>
         </div>
       </div>
@@ -262,4 +511,3 @@ export default function GoalInput({ onTaskStarted, project, setProject, suggeste
     </form>
   );
 }
-

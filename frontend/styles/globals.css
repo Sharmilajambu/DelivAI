@@ -6,19 +6,19 @@
 
 /* ─── Design Tokens ─────────────────────────────────────── */
 :root {
-  --accent-green:       #10b981;
-  --accent-green-dim:   rgba(16, 185, 129, 0.12);
-  --accent-green-glow:  rgba(16, 185, 129, 0.25);
-  --accent-blue:        #3b82f6;
-  --accent-blue-dim:    rgba(59, 130, 246, 0.12);
+  --accent-green:       #0070AD; /* Capgemini Blue */
+  --accent-green-dim:   rgba(0, 112, 173, 0.12);
+  --accent-green-glow:  rgba(0, 112, 173, 0.25);
+  --accent-blue:        #0070AD;
+  --accent-blue-dim:    rgba(0, 112, 173, 0.12);
   --accent-yellow:      #f59e0b;
   --accent-yellow-dim:  rgba(245, 158, 11, 0.12);
   --accent-red:         #ef4444;
   --accent-red-dim:     rgba(239, 68, 68, 0.12);
   --accent-purple:      #a855f7;
   --font-mono:          'JetBrains Mono', monospace;
-  --bg-deep:            #060d1a;
-  --bg-card:            #0d1f35;
+  --bg-deep:            #001A3B; /* Capgemini Dark */
+  --bg-card:            #0e2a4a;
 }
 
 /* ─── Base ──────────────────────────────────────────────── */
@@ -37,8 +37,8 @@ body::before {
   position: fixed;
   inset: 0;
   background-image:
-    linear-gradient(rgba(16, 185, 129, 0.025) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(16, 185, 129, 0.025) 1px, transparent 1px);
+    linear-gradient(rgba(0, 112, 173, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 112, 173, 0.03) 1px, transparent 1px);
   background-size: 44px 44px;
   pointer-events: none;
   z-index: 0;
@@ -53,7 +53,7 @@ body::after {
   transform: translateX(-50%);
   width: 700px;
   height: 380px;
-  background: radial-gradient(ellipse, rgba(16, 185, 129, 0.055) 0%, transparent 68%);
+  background: radial-gradient(ellipse, rgba(0, 112, 173, 0.06) 0%, transparent 68%);
   pointer-events: none;
   z-index: 0;
 }

@@ -8,3 +8,5 @@ langgraph
 httpx
 python-dotenv
 reportlab
+pyjwt
+bcrypt
