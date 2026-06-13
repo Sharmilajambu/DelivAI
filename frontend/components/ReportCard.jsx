@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import ReactMarkdown from "react-markdown";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://https://delivai-backend.onrender.com";
 
 const RISK_COLORS = {
   Low: "bg-emerald-600/20 text-emerald-400 border-emerald-600/40",

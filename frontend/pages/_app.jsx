@@ -11,13 +11,13 @@ export default function App({ Component, pageProps }) {
     const originalFetch = window.fetch;
     window.fetch = async function (url, options = {}) {
       const jwt = localStorage.getItem("delivai_jwt");
-      const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+      const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || "http://https://delivai-backend.onrender.com";
       
       // Check if URL targets our backend
       const isBackendUrl = typeof url === "string" && (
         url.startsWith("/") || 
         url.startsWith("http://127.0.0.1:8000") || 
-        url.startsWith("http://localhost:8000") || 
+        url.startsWith("http://https://delivai-backend.onrender.com") || 
         url.startsWith(apiBaseUrl)
       );
 

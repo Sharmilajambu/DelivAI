@@ -16,7 +16,7 @@ export default function AdminDashboard() {
 
   const fetchUsers = async () => {
     try {
-      const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+      const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://https://delivai-backend.onrender.com";
       const res = await fetch(`${API_BASE}/admin/users`);
       const data = await res.json();
       if (res.ok) {
@@ -45,7 +45,7 @@ export default function AdminDashboard() {
     }
 
     try {
-      const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+      const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://https://delivai-backend.onrender.com";
       const res = await fetch(`${API_BASE}/admin/create-user`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -68,7 +68,7 @@ export default function AdminDashboard() {
 
   const handleToggleStatus = async (userEmail) => {
     try {
-      const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+      const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://https://delivai-backend.onrender.com";
       const res = await fetch(`${API_BASE}/admin/deactivate-user`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

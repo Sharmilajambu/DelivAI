@@ -33,7 +33,7 @@ export default function Home() {
   const handleDownloadPDF = async () => {
     if (!delivaiReport) return;
     try {
-      const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+      const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://https://delivai-backend.onrender.com";
       const res = await fetch(`${API_BASE}/api/export-pdf`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -91,7 +91,7 @@ export default function Home() {
       if (user?.role === "client" && project) {
         setLoadingClientTask(true);
         try {
-          const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+          const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://https://delivai-backend.onrender.com";
           const tasks = await fetchJson(`${API_URL}/tasks`);
           const approved = tasks.find((t) => t.project === project && t.status === "approved");
           

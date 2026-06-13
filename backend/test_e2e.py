@@ -7,7 +7,7 @@ import httpx
 import json
 import time
 
-BASE_URL = "http://localhost:8000"
+BASE_URL = "http://https://delivai-backend.onrender.com"
 
 async def run_test():
     async with httpx.AsyncClient(timeout=120.0) as client:
