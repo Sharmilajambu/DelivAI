@@ -1,0 +1,27 @@
+# Optional: Render Blueprint (deploy both from one repo)
+# Easier path: deploy backend on Render + frontend on Vercel (see DEPLOY.md)
+
+services:
+  - type: web
+    name: delivai-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: GROQ_API_KEY
+        sync: false
+      - key: TASK_STORE
+        value: memory
+
+  - type: web
+    name: delivai-web
+    runtime: node
+    plan: free
+    buildCommand: cd frontend && npm install && npm run build
+    startCommand: cd frontend && npm start
+    envVars:
+      # Set this manually after deploy to: https://delivai-api.onrender.com
+      - key: NEXT_PUBLIC_API_URL
+        sync: false

@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+pydantic
+langchain
+langchain-openai
+langchain-groq
+langgraph
+httpx
+python-dotenv
+reportlab
