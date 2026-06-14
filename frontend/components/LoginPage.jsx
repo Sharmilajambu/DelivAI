@@ -24,7 +24,7 @@ export default function LoginPage({ isAdmin }) {
     }
     setLoading(true); setError("");
     try {
-      const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://https://delivai-backend.onrender.com";
+      const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://delivai-backend.onrender.com";
       const res = await fetch(`${API_BASE}/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
