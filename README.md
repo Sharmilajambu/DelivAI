@@ -151,8 +151,8 @@ Open `http://localhost:3000`
 
 Built by **The Igniters** for Capgemini Exceller AgentifAI Buildathon 2026
 
-- Seeni Priya — Team Lead
+- Seeni PriyaMani C — Team Lead
 - Sharmila J — Frontend
 - Sameeha Anvar Ali — Backend
-- Thirumalini — Orchestration
+- Thirumalini J — Orchestration
 - Vaishali R — Data Engineering
